@@ -1,0 +1,9 @@
+appId: com.example.webcontent
+---
+# No androidWebViewHierarchy header: the profile is installed and removed all the same, and upstream's DevTools flag
+# stays off throughout, because the flow never asked for it.
+- testConfigureWebContent: src/test/resources/webcontent/profile.yaml
+- assertTrue:
+    condition: ${1+1}
+    label: "Flow config parsed"
+- testConfigureWebContent: default

@@ -1,0 +1,169 @@
+/*
+ *
+ *  Copyright (c) 2022 mobile.dev inc.
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ *
+ */
+
+package util
+
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import maestro.utils.TempFileHandler
+import net.harawata.appdirs.AppDirsFactory
+import java.io.File
+import java.nio.file.Files
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.concurrent.TimeUnit
+import kotlin.io.path.absolutePathString
+
+class XCRunnerCLIUtils(private val tempFileHandler: TempFileHandler = TempFileHandler()) {
+
+    companion object {
+        private const val APP_NAME = "maestro"
+        private const val APP_AUTHOR = "mobile_dev"
+        private const val LOG_DIR_DATE_FORMAT = "yyyy-MM-dd_HHmmss"
+        private const val MAX_COUNT_XCTEST_LOGS = 5
+
+        internal val logDirectory by lazy {
+            val parentName = AppDirsFactory.getInstance().getUserLogDir(APP_NAME, null, APP_AUTHOR)
+            val logsDirectory = File(parentName, "xctest_runner_logs")
+            File(parentName).apply {
+                if (!exists()) mkdir()
+
+                if (!logsDirectory.exists()) logsDirectory.mkdir()
+
+                val existing = logsDirectory.listFiles() ?: emptyArray()
+                val toDelete = existing.sortedByDescending { it.name }
+                val count = toDelete.size
+                if (count > MAX_COUNT_XCTEST_LOGS) toDelete.forEach { it.deleteRecursively() }
+            }
+            logsDirectory
+        }
+    }
+
+    private val dateFormatter by lazy { DateTimeFormatter.ofPattern(LOG_DIR_DATE_FORMAT) }
+
+    fun clearLogs() {
+        logDirectory.listFiles()?.forEach { it.deleteRecursively() }
+    }
+
+    fun listApps(deviceId: String): Set<String> {
+        val process = Runtime.getRuntime().exec(arrayOf("bash", "-c", "xcrun simctl listapps $deviceId | plutil -convert json - -o -"))
+
+        val json = String(process.inputStream.readBytes())
+
+        if (json.isEmpty()) return emptySet()
+
+        val mapper = jacksonObjectMapper()
+        val appsMap = mapper.readValue(json, Map::class.java) as Map<String, Any>
+
+        return appsMap.keys
+    }
+
+    fun setProxy(host: String, port: Int) {
+        ProcessBuilder("networksetup", "-setwebproxy", "Wi-Fi", host, port.toString())
+            .redirectErrorStream(true)
+            .start()
+            .waitFor()
+        ProcessBuilder("networksetup", "-setsecurewebproxy", "Wi-Fi", host, port.toString())
+            .redirectErrorStream(true)
+            .start()
+            .waitFor()
+    }
+
+    fun resetProxy() {
+        ProcessBuilder("networksetup", "-setwebproxystate", "Wi-Fi", "off")
+            .redirectErrorStream(true)
+            .start()
+            .waitFor()
+        ProcessBuilder("networksetup", "-setsecurewebproxystate", "Wi-Fi", "off")
+            .redirectErrorStream(true)
+            .start()
+            .waitFor()
+    }
+
+    fun uninstall(bundleId: String, deviceId: String) {
+        CommandLineUtils.runCommand(
+            listOf(
+                "xcrun",
+                "simctl",
+                "uninstall",
+                deviceId,
+                bundleId
+            )
+        )
+    }
+
+    private fun runningApps(deviceId: String): Map<String, Int?> {
+        val process = ProcessBuilder(
+            "xcrun",
+            "simctl",
+            "spawn",
+            deviceId,
+            "launchctl",
+            "list"
+        ).start()
+
+        val processOutput = process.inputStream.bufferedReader().readLines()
+
+        if (!process.waitFor(3000, TimeUnit.MILLISECONDS)) {
+            return emptyMap()
+        }
+        return processOutput
+            .asSequence()
+            .drop(1)
+            .toList()
+            .map { line -> line.split("\\s+".toRegex()) }
+            .filter { parts -> parts.count() <= 3 }
+            .associate { parts -> parts[2] to parts[0].toIntOrNull() }
+            .mapKeys { (key, _) ->
+                // Fixes issue with iOS 14.0 where process names are sometimes prefixed with "UIKitApplication:"
+                // and ending with [stuff]
+                key
+                    .substringBefore("[")
+                    .replace("UIKitApplication:", "")
+            }
+    }
+
+    fun pidForApp(bundleId: String, deviceId: String): Int? {
+        return runningApps(deviceId)[bundleId]
+    }
+
+    fun runXcTestWithoutBuild(deviceId: String, xcTestRunFilePath: String, port: Int, snapshotKeyHonorModalViews: Boolean?): Process {
+        val date = dateFormatter.format(LocalDateTime.now())
+        val outputFile = File(logDirectory, "xctest_runner_$date.log")
+        val logOutputDir = tempFileHandler.createTempDirectory("maestro_xctestrunner_xcodebuild_output").toPath()
+        val params = mutableMapOf("TEST_RUNNER_PORT" to port.toString())
+        if (snapshotKeyHonorModalViews != null) {
+            params["TEST_RUNNER_snapshotKeyHonorModalViews"] = snapshotKeyHonorModalViews.toString()
+        }
+        return CommandLineUtils.runCommand(
+            listOf(
+                "xcodebuild",
+                "test-without-building",
+                "-xctestrun",
+                xcTestRunFilePath,
+                "-destination",
+                "id=$deviceId",
+                "-derivedDataPath",
+                logOutputDir.absolutePathString()
+            ),
+            waitForCompletion = false,
+            outputFile = outputFile,
+            params = params,
+        )
+    }
+}

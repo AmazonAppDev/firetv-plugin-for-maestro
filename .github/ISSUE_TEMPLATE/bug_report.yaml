@@ -1,0 +1,239 @@
+name: Report a bug
+description: You have a problem with Amazon Fire TV plugin for Maestro.
+body:
+  - type: markdown
+    attributes:
+      value: >
+        ### Thank you for using Amazon Fire TV plugin for Maestro!
+
+
+        Before creating a new issue, please first search the existing issues
+        of this repository and make sure it hasn't been reported before.
+        If the problem also happens with Maestro on devices other than Fire TV,
+        please report it to the [Maestro project] instead.
+
+
+        If you are sure that you have found a bug that hasn't been reported yet,
+        or if our documentation doesn't have an answer to what you're looking
+        for, then please fill out this template.
+
+
+        ---
+
+
+        [Maestro project]: https://github.com/mobile-dev-inc/maestro/issues
+  - type: checkboxes
+    attributes:
+      label: Is there an existing issue for this?
+      description: |
+        Please search to see if an issue already exists for the bug you encountered.
+      options:
+      - label: I have searched the existing issues and didn't find mine.
+        required: true
+  - type: textarea
+    validations:
+      required: true
+    attributes:
+      label: Steps to reproduce
+      description: >
+        Create a [minimal, reproducible example] that:
+
+        1. Demonstrates the problem
+
+        2. Explains how to reproduce the problem with detailed step-by-step
+        instructions
+
+
+        Give the device details in the fields below and put the flow in
+        **Minimal flow**. In general, try to include as much additional detail
+        as possible to make it easier for us to understand and fix the problem.
+        Screenshots and videos are welcome.
+
+
+         > [!WARNING]
+        > Issues that cannot be reproduced are much more likely to be closed.
+
+
+        [minimal, reproducible example]: https://stackoverflow.com/help/minimal-reproducible-example
+      placeholder: |
+        Example good reproduction steps:
+        1. Connect a Vega OS device with Developer Mode on; `vda devices` lists it
+        2. Open the home screen
+        3. Run the flow below and see it fail: `maestro --device <serial> test flow.yaml`
+  - type: textarea
+    validations:
+      required: true
+    attributes:
+      label: Minimal flow
+      description: >
+        The smallest flow that still shows the problem. Replace credentials and
+        other private values.
+      render: yaml
+      placeholder: |
+        appId: com.example.myapp
+        ---
+        - launchApp
+        - assertVisible: "Home"
+  - type: textarea
+    validations:
+      required: true
+    attributes:
+      label: Actual results
+      description: Please explain what is happening.
+  - type: textarea
+    validations:
+      required: true
+    attributes:
+      label: Expected results
+      description: Please explain what you expect to happen.
+  - type: dropdown
+    validations:
+      required: true
+    attributes:
+      label: Platform
+      description: The Fire TV device family the problem happens on. Select both if it happens on both.
+      multiple: true
+      options:
+        - Vega OS
+        - Fire OS
+  - type: input
+    validations:
+      required: true
+    attributes:
+      label: Device model
+      description: >
+        For example "Fire TV Stick 4K Select" or "Fire TV Cube". Do not include
+        serial numbers.
+  - type: input
+    validations:
+      required: true
+    attributes:
+      label: OS version
+      description: >
+        Vega OS: the `OS_VERSION` line of `vda -s <serial> shell cat /etc/os-release`.
+
+
+        Fire OS: the output of `adb -s <serial> shell getprop ro.build.version.fireos`.
+  - type: textarea
+    validations:
+      required: false
+    attributes:
+      label: About the app
+      description: >
+        Include information about the app you're testing:
+
+        - Is it publicly available, for example in the Amazon Appstore? If not,
+          can you share an app build or an isolated, reproducible sample?
+
+        - What is it built with (for example React Native, Android Views,
+          Jetpack Compose, or web content)?
+      placeholder: |
+        The info you enter here will make it easier to resolve your issue. For example:
+        - It's our own app and not public; I can share a sample app that shows the problem.
+        - It's a React Native app; the problem only happens on Vega OS.
+  - type: textarea
+    validations:
+      required: true
+    attributes:
+      label: About environment
+      description: |
+        Include information about the machine you're running the CLI on:
+
+        - Java version (e.g. Amazon Corretto 17, Eclipse Temurin 17). To find it, run `java -version`
+        - OS and its version (e.g. macOS 13.1 Ventura, Ubuntu 24.04)
+        - Processor architecture (x86_64, arm64)
+        - The output of `vda version` (Vega OS) or `adb version` (Fire OS)
+      placeholder: |
+        The info you enter here will make it easier to resolve your issue. For example:
+        - I'm on an arm64 MacBook Air with macOS 14.5 Sonoma and Amazon Corretto 17.
+  - type: textarea
+    attributes:
+      label: Logs
+      description: >
+        Include the full logs of the command you're running. Each run also
+        writes a `maestro.log` under `~/.maestro/tests/` (or under the folder
+        given with `--debug-output`), which you can upload here as well.
+
+
+        Things to keep in mind:
+
+
+        - If you're running more than single command, include its logs in a
+          separate backticks block.
+
+
+        - If the logs are too large to be uploaded to GitHub, you may upload
+          them as a `txt` file or use online tools like https://pastebin.com and
+          share the link. Just make sure the link won't break in the future.
+
+
+        - **Do not upload screenshots of text**. Instead, use code blocks or the
+          above mentioned ways to upload logs.
+
+
+        - **Make sure the logs are well formatted**. If you post garbled logs, it
+          will make it harder for us to help you.
+
+
+        - `maestro.log` names your device by its serial number and can contain
+          Wi-Fi network names, IP addresses and the shell commands your flows
+          ran. Replace anything private (the serial with `<serial>`, for
+          example) before you post it.
+      value: |
+        <details>
+        <summary>Logs</summary>
+
+        ```
+        <!-- Replace this line with your logs. *DO NOT* remove the backticks! -->
+        ```
+
+        </details>
+  - type: input
+    validations:
+      required: true
+    attributes:
+      label: Output of maestro --version
+      description: >
+        Run `maestro --version` and paste what it prints. Add the commit you
+        built (`git rev-parse --short HEAD` in your clone).
+      placeholder: 2.4.0, commit 1a2b3c4
+  - type: dropdown
+    validations:
+      required: true
+    attributes:
+      label: How did you install the CLI?
+      options:
+        - built from source with ./installLocally.sh
+        - built from source, other way (please specify in "Anything else?" below)
+        - other (please specify in "Anything else?" below)
+      default: 0
+  - type: textarea
+    validations:
+      required: false
+    attributes:
+      label: Anything else?
+      description: >
+        Links? Other issues? StackOverflow threads? Anything that will give us
+        more context about the issue you are encountering will be helpful.
+
+         > [!TIP]
+        > You can attach images or log files by clicking this area to highlight it and then dragging files in.
+  - type: markdown
+    attributes:
+      value: >
+        Now that you've filled all the required information above, you're ready
+        to submit the issue.
+
+
+        **Please check what your issue looks like after creating it**. If it
+        contains garbled code and logs, please take some time to adjust it so
+        it's easier to parse.
+
+
+        **Try reading your issue as if you were seeing it for the first time**.
+        Does it read well? Is it easy to understand? Is the formatting correct?
+        If not, please improve it.
+
+
+        Thank you for helping us improve Amazon Fire TV plugin for Maestro and
+        keep our issue tracker in good shape!

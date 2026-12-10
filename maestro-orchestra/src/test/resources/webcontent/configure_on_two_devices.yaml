@@ -1,0 +1,13 @@
+appId: com.example.webcontent
+androidWebViewHierarchy: devtools
+---
+# Profiles on two devices in one flow: the secondary is cleared at the first switchTo, and a profile installed on
+# either device survives later switches back to it.
+- testConfigureWebContent: src/test/resources/webcontent/profile.yaml
+- switchTo: secondary
+- testConfigureWebContent: src/test/resources/webcontent/profile.yaml
+- switchTo: primary
+- switchTo: secondary
+- assertTrue:
+    condition: ${1+1}
+    label: "Flow config parsed"

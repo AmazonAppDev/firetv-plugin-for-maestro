@@ -1,1 +1,29 @@
+Amazon Fire TV plugin for Maestro
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This project is derived from Maestro (https://maestro.dev, https://github.com/mobile-dev-inc/maestro),
+Copyright (c) 2022 mobile.dev inc., licensed under the Apache License, Version 2.0. Files that come
+from Maestro keep their original copyright notice; files changed in this project also carry the line
+"Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved." Files added by this
+project carry the Amazon copyright notice.
+
+Maestro is a trademark of mobile.dev inc. This project is maintained by Amazon independently of the
+Maestro project and is not affiliated with, sponsored by or endorsed by mobile.dev inc.
+
+This project includes the following third-party material, each under its own license:
+
+  * WebDriverAgent (https://github.com/facebookarchive/WebDriverAgent)
+    Copyright (c) 2015-present, Facebook, Inc. BSD 3-Clause license; full text in
+    licenses/LICENSE-WebDriverAgent.txt.
+    Portions of maestro-ios-xctest-runner/maestro-driver-iosUITests (Categories, Utilities) and the
+    iOS driver archives built from them (maestro-ios-driver/src/main/resources).
+    The headers of those files mention a PATENTS file; the WebDriverAgent repository no longer
+    contains one, and its license is the BSD 3-Clause text reproduced in that file.
+
+  * AppleSimulatorUtils 0.9.10 (https://github.com/wix/AppleSimulatorUtils)
+    Copyright (c) 2017 Wix.com. MIT license; full text, with the notices of the code it includes
+    (JPSimulatorHacks, GBCli, ObjCCLIInfra, DTXLoggingInfra), in licenses/LICENSE-AppleSimulatorUtils.txt.
+    Prebuilt binary maestro-cli/src/main/resources/deps/applesimutils.
+
+Binary distributions built from this project also contain third-party libraries resolved from Maven
+Central and Google's Maven repository, each under its own license.

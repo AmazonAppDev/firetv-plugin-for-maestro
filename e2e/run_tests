@@ -1,0 +1,93 @@
+#!/usr/bin/env sh
+set -eu
+
+# Runs all tests in the workspaces directory.
+
+command -v maestro >/dev/null 2>&1 || { echo "maestro is required" && exit 1; }
+
+[ "$(basename "$PWD")" = "e2e" ] || { echo "must be run from e2e directory" && exit 1; }
+
+ALL_PASS=true
+
+_h1() { printf "=>\n=> %s\n=>\n" "$1"; }
+_h2() { printf "==> [%s] %s\n" "$1" "$2"; }
+_h3() { printf "==> [%s] [%s] => %s\n" "$1" "$2" "$3"; }
+
+cloud="android_device_configuration,ios_device_configuration" # Maestro Cloud specific tests
+platform="${1:-}"
+case "$platform" in
+	android) exclude_tags="ios,web,$cloud" ;;
+	ios)     exclude_tags="android,$cloud,web" ;;
+	web)     exclude_tags="android,ios,$cloud" ;;
+	*)       echo "usage: $0 <android|ios|web>"; exit 1 ;;
+esac
+
+mkfifo pipe
+trap 'rm -f pipe' EXIT
+
+export MAESTRO_EXAMPLE="test-value"  # Relied upon in a test
+
+if [ "$platform" = "web" ]; then
+	###
+	### Web: run web-tagged tests for demo_app only
+	###
+	workspace_dir="./workspaces/demo_app"
+	app_name="demo_app"
+
+	_h1 "run tests for app \"$app_name\" on platform \"$platform\""
+	_h2 "$app_name" "run web tests"
+
+	while IFS= read -r line; do
+		_h3 "$app_name" "web" "$line"
+	done < pipe &
+
+	maestro --verbose --platform "$platform" test --headless --include-tags web --exclude-tags "$exclude_tags" "$workspace_dir" 1>pipe 2>&1 \
+		|| { _h2 "$app_name" "FAIL! Expected all pass, but at least some failed instead"; ALL_PASS=false; }
+else
+	for workspace_dir in ./workspaces/*; do
+		app_name="$(basename "$workspace_dir")"
+
+		case $app_name in
+			# demo_app has OOM issues on GHA
+			demo_app|setOrientation) [ "$platform" = "ios" ]     && continue ;;
+			simple_web_view)         [ "$platform" = "android" ] && continue ;;
+		esac
+
+		_h1 "run tests for app \"$app_name\" on platform \"$platform\""
+
+		###
+		### Run passing tests
+		###
+		_h2 "$app_name" "run passing tests"
+
+		while IFS= read -r line; do
+			_h3 "$app_name" "passing" "$line"
+		done < pipe &
+
+		maestro --verbose --platform "$platform" test --include-tags passing --exclude-tags "$exclude_tags" "$workspace_dir" 1>pipe 2>&1 \
+			|| { _h2 "$app_name" "FAIL! Expected all pass, but at least some failed instead"; ALL_PASS=false; }
+
+		###
+		### Run failing tests (skip workspaces with no failing flows)
+		###
+		case $app_name in
+			wikipedia|setOrientation|simple_web_view) continue ;;
+		esac
+
+		_h2 "$app_name" "run failing tests"
+
+		while IFS= read -r line; do
+			_h3 "$app_name" "failing" "$line"
+		done < pipe &
+
+		maestro --verbose --platform "$platform" test --include-tags failing --exclude-tags "$exclude_tags" "$workspace_dir" 1>pipe 2>&1 \
+			&& { _h2 "$app_name" "FAIL! Expected all to fail, but at least some passed instead"; ALL_PASS=false; }
+	done
+fi
+
+if [ "$ALL_PASS" = "false" ]; then
+	_h1 "FAILURE: some tests failed!"
+	exit 1
+else
+	_h1 "SUCCESS: all tests passed!"
+fi

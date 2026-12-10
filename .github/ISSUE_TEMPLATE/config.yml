@@ -1,0 +1,17 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Maestro (not specific to Fire TV)
+    url: https://github.com/mobile-dev-inc/maestro/issues
+    about: Problems and ideas that also happen with Maestro on other devices belong in the Maestro project.
+  - name: Maestro documentation
+    url: https://docs.maestro.dev
+    about: How Maestro commands, flows and the CLI work.
+  - name: Vega developer documentation
+    url: https://developer.amazon.com/docs/vega/2.0/run-apps.html
+    about: Running apps on Vega OS devices and Developer Mode.
+  - name: Vega VDA Reference
+    url: https://developer.amazon.com/docs/vega/2.0/vda-tools.html
+    about: Connecting to a Vega OS device with vda.
+  - name: Report a security issue
+    url: https://aws.amazon.com/security/vulnerability-reporting/
+    about: Do not open a public issue for a security problem; see SECURITY.md.
