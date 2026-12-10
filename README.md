@@ -42,6 +42,7 @@ Two device families are supported:
 - [Privacy and network use](#privacy-and-network-use)
 - [Security](#security)
 - [Relationship to Maestro](#relationship-to-maestro)
+- [Dependencies](#dependencies)
 - [License](#license)
 
 ---
@@ -529,6 +530,7 @@ against the working directory), and flow-relative paths for `runScript` and
 | `The Automation Toolkit is not running on <serial>, and the CLI could not enable it` | Turn on Developer Mode on the Vega TV (see [Vega TV](#vega-tv)), then run again. The message gives the reason for each way the CLI tried. |
 | `The Automation Toolkit did not start within 90 s after the CLI enabled it` | The toolkit's enable file is there but the toolkit doesn't answer: it failed to start, or it was started more than five times within a minute (the device's limit on service starts). Restart the TV, then run again. |
 | `Unable to launch app <system launcher>` | `launchApp` cannot force-stop a protected package on Fire OS. Use `pressKey: "HOME"`, or pass `stopApp: false`. |
+| `Unable to launch app <appId>` on Fire OS, for an installed app | The app may have only a TV launcher entry. Pass its activity in `launchApp` `arguments`: see [KI-8](TEST_REPORT.md#ki-8-fire-tv-launchapp-fails-for-apps-that-have-only-a-tv-launcher-entry). |
 | `Could not navigate to element: X` | Missing `targetState: "focused"`, or `code` does not match the list axis. |
 | `Invalid Key code: REMOTE_RIGHT` | `navigateOnList.code` needs the description form: `"Remote Dpad Right"`. |
 | `Key X is not mapped for Vega` | Not one of the 17 portable keys. The error lists the valid set. |
@@ -598,6 +600,15 @@ The CLI uses the network beyond your devices only when you run a command that ne
 If you discover a potential security issue in this project, do **not** open a public GitHub issue.
 Report it as described in [SECURITY.md](SECURITY.md).
 
+### Use a trusted network
+
+While a flow runs on a Fire OS TV, two parts of the Android driver that come from Maestro accept
+connections without authentication: the driver on the TV listens on all of the TV's network
+interfaces, and the port forwarder that the CLI opens on your computer listens on all of your
+computer's interfaces. Anyone who can reach either port can read the screen and send input to the TV
+while the session is open. Run tests on a trusted network, or block incoming connections with your
+computer's firewall. The Vega OS connection listens on localhost only.
+
 ---
 
 ## Relationship to Maestro
@@ -629,6 +640,94 @@ sponsored by or endorsed by mobile.dev inc.
     `maestro-cli/build.gradle.kts`, and `maestro-cli/.../App.kt`.
   - The build uses the public Gradle wrapper and public repositories only: Maven Central, Google's
     Maven repository and the Gradle Plugin Portal.
+
+## Dependencies
+
+This project is a fork of [Maestro](https://github.com/mobile-dev-inc/maestro) 2.4.0 and keeps
+Maestro's dependencies; see [Relationship to Maestro](#relationship-to-maestro). Gradle resolves all
+Java and Kotlin libraries from Maven Central and Google's Maven repository at build time, and the
+build tools from the Gradle Plugin Portal. The build uses no Node.js, npm, CocoaPods or Python
+packages. To list the full tree with versions:
+
+```bash
+./gradlew :maestro-cli:dependencies --configuration runtimeClasspath      # what the CLI ships
+./gradlew :maestro-android:dependencies --configuration debugRuntimeClasspath   # maestro-app.apk
+./gradlew :maestro-android:dependencies --configuration debugAndroidTestRuntimeClasspath   # maestro-server.apk
+```
+
+The `maestro` CLI distribution (`lib/`) contains 171 third-party libraries. 146 are under the Apache
+License 2.0 only; the others are under the MIT, BSD-2-Clause, BSD-3-Clause, ISC, UPL-1.0, MPL-2.0,
+ICU and CC0-1.0 licenses, or offer a choice (JNA: Apache-2.0 or LGPL-2.1; ALPN API: Apache-2.0 or
+EPL-1.0; javax.annotation-api: CDDL-1.1 or GPL-2.0 with the Classpath Exception). The main ones:
+
+| Used for | Libraries | License |
+|---|---|---|
+| Kotlin runtime and coroutines | [Kotlin](https://kotlinlang.org/), kotlinx.coroutines, kotlinx.serialization, kotlinx-html, kotlinx-io | Apache-2.0 |
+| Device and driver communication | [gRPC Java](https://github.com/grpc/grpc-java), [grpc-kotlin](https://github.com/grpc/grpc-kotlin), [Netty](https://netty.io/), [Protocol Buffers](https://github.com/protocolbuffers/protobuf), [OkHttp](https://square.github.io/okhttp/), [Okio](https://github.com/square/okio), [Ktor](https://ktor.io/), [dadb](https://github.com/mobile-dev-inc/dadb) | Apache-2.0; Protocol Buffers BSD-3-Clause |
+| YAML flows and data formats | [Jackson](https://github.com/FasterXML/jackson) (databind, YAML, XML, Kotlin, JSR-310), Gson, Woodstox, SnakeYAML | Apache-2.0; Stax2 API BSD-2-Clause |
+| JavaScript in flows (`runScript`, `evalScript`) | [GraalJS](https://github.com/oracle/graaljs) 23.0 (default engine) with Truffle, GraalVM SDK, TRegex and [ICU4J](https://github.com/unicode-org/icu); [Mozilla Rhino](https://github.com/mozilla/rhino) (`jsEngine: rhino`) | GraalJS: UPL-1.0 (and MIT); ICU4J: ICU; Rhino: MPL-2.0 |
+| Command line and output | [picocli](https://picocli.info/), [Clikt](https://github.com/ajalt/clikt), [Mordant](https://github.com/ajalt/mordant), [Jansi](https://github.com/fusesource/jansi), [JNA](https://github.com/java-native-access/jna) | Apache-2.0; JNA Apache-2.0 or LGPL-2.1 |
+| Logging and metrics | [Log4j 2](https://logging.apache.org/log4j/2.x/), [SLF4J](https://www.slf4j.org/), [Micrometer](https://github.com/micrometer-metrics/micrometer) (with HdrHistogram and LatencyUtils) | Apache-2.0; SLF4J MIT; HdrHistogram BSD-2-Clause or CC0-1.0; LatencyUtils CC0-1.0 |
+| Android, iOS and web helpers | [apk-parser](https://github.com/hsiafan/apk-parser), axml, [dd-plist](https://github.com/3breadt/dd-plist), [appdirs](https://github.com/harawata/appdirs), [Selenium](https://www.selenium.dev/) | apk-parser BSD-2-Clause; dd-plist MIT; others Apache-2.0 |
+| Screenshots and recordings | [Skiko](https://github.com/JetBrains/skiko), [JCodec](http://jcodec.org/), [image-comparison](https://github.com/romankh3/image-comparison) | Apache-2.0; JCodec BSD-2-Clause (FreeBSD) |
+| Other | Apache Commons (IO, Codec, Lang, Compress), [jarchivelib](https://github.com/thrau/jarchivelib), [Datafaker](https://www.datafaker.net/), [kotlin-result](https://github.com/michaelbull/kotlin-result), [PostHog server SDK](https://github.com/PostHog/posthog-android) (telemetry is off; see [Privacy and network use](#privacy-and-network-use)) | Apache-2.0; kotlin-result ISC; PostHog MIT |
+
+**On-device Android driver.** The Fire OS TV path installs two APKs on the device,
+`maestro-app.apk` and `maestro-server.apk` (built from `maestro-android`). Besides gRPC, Ktor, Kotlin,
+Guava and Apache Commons Lang they contain AndroidX libraries and
+[AndroidX Test](https://developer.android.com/testing) (UI Automator, Espresso, AndroidX JUnit;
+Apache-2.0), [JUnit 4](https://github.com/junit-team/junit4) (EPL-1.0) with Hamcrest (BSD-3-Clause),
+[AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (Apache-2.0), kotlin-retry
+(ISC) and [Google Play services Location](https://developers.google.com/android/guides/overview)
+with its base, basement and tasks libraries (Android Software Development Kit License).
+
+**iOS driver.** The iOS XCTest runner (`maestro-ios-xctest-runner`, prebuilt in `maestro-ios-driver`)
+uses the Swift package [FlyingFox](https://github.com/swhitty/FlyingFox) 0.22.0 (MIT) and includes
+code from [WebDriverAgent](https://github.com/facebookarchive/WebDriverAgent) (BSD-3-Clause). The CLI
+bundles [AppleSimulatorUtils](https://github.com/wix/AppleSimulatorUtils) 0.9.10 (MIT). Their
+notices are in [NOTICE](NOTICE) and [licenses/](licenses/).
+
+**HTML pages.** The HTML test report (`--format html`) loads [Bootstrap](https://getbootstrap.com/)
+5.3.3 from cdn.jsdelivr.net, and the AI report and the `login` page load the
+[Tailwind CSS](https://tailwindcss.com/) Play CDN from cdn.tailwindcss.com, when they are opened in a
+browser (both MIT). They are not bundled.
+
+**Build and test only.** Not part of the CLI or the APKs: [Gradle](https://gradle.org/) and its
+wrapper, the Android Gradle Plugin, the Kotlin Gradle plugin, detekt, the Protobuf Gradle plugin and
+`protoc`, the gRPC Java code generator, Shadow, JReleaser and JaCoCo, and for tests
+[JUnit 5](https://junit.org/junit5/), [MockK](https://mockk.io/), [Truth](https://truth.dev/),
+[MockWebServer](https://github.com/square/okhttp/tree/master/mockwebserver) and
+[WireMock](https://wiremock.org/) on [Eclipse Jetty](https://jetty.org/) 12.
+
+### License notices
+
+1. Although this repository is released under the Apache-2.0 license, its JavaScript engine for flows
+   (the default for `runScript` and `evalScript`) uses the third party GraalJS project
+   (org.graalvm.js:js, with org.graalvm.truffle:truffle-api, org.graalvm.regex:regex and
+   org.graalvm.sdk:graal-sdk). The GraalJS project's licensing includes the UPL-1.0 license.
+2. Although this repository is released under the Apache-2.0 license, its alternative JavaScript engine
+   for flows (`jsEngine: rhino`) uses the third party Mozilla Rhino project. The Mozilla Rhino project's
+   licensing includes the MPL-2.0 license.
+3. Although this repository is released under the Apache-2.0 license, its on-device Android driver
+   (`maestro-server.apk`) uses the third party JUnit 4 project. The JUnit 4 project's licensing includes
+   the EPL-1.0 license.
+4. Although this repository is released under the Apache-2.0 license, its on-device Android driver
+   (`maestro-app.apk` and `maestro-server.apk`) uses the third party Google Play services Location
+   library (com.google.android.gms:play-services-location, with play-services-base,
+   play-services-basement and play-services-tasks). The Google Play services library's licensing
+   includes the Android Software Development Kit License Agreement
+   (https://developer.android.com/studio/terms).
+5. Although this repository is released under the Apache-2.0 license, its gRPC client code (the CLI and
+   `maestro-app.apk`) uses the third party javax.annotation-api project. The javax.annotation-api
+   project's licensing includes the CDDL-1.1 and GPL-2.0-with-classpath-exception licenses.
+6. Although this repository is released under the Apache-2.0 license, its test dependencies use the
+   third party JUnit 5, Eclipse Jetty and Jakarta Servlet API projects. The licensing of these projects
+   includes the EPL-2.0 and GPL-2.0-with-classpath-exception licenses.
+7. Although this repository is released under the Apache-2.0 license, its build tooling (the Gradle
+   plugins and tools that Gradle downloads at build time: the Android Gradle Plugin, the Kotlin
+   compiler used by detekt, JReleaser and JaCoCo) uses third party projects whose licensing includes the
+   Android Software Development Kit License Agreement, LGPL-2.1, EPL-1.0, EPL-2.0, MPL-1.1 and
+   CDDL-1.1 licenses.
 
 ---
 

@@ -28,7 +28,7 @@ internal object VegaMediaParsers {
     /** `InstId: 4664, id: com.example.video.main, state: FOREGROUND, type: I, ...` from `vlcm dump-state`. */
     private val DUMP_STATE_INSTANCE = Regex("""InstId:\s*\d+,\s*id:\s*([A-Za-z0-9._]+),\s*state:\s*(\w+),\s*type:\s*I\b""")
     private val SESSION_NAME = Regex(""""([^"]+)"""")
-    /** `  PID 2030  category=Foreground  held=Normal`: a process block under `SessionStateManager:` (OS 2.1). */
+    /** `  PID 2030  category=Foreground  held=Normal`: a process block under `SessionStateManager:` (newer Vega OS 2.x builds). */
     private val SESSION_MANAGER_PID = Regex("""^\s+PID\s+(\d+)\s""")
     /** `      - audio-playback`: one session under a process block's `sessions:` line. */
     private val SESSION_MANAGER_ITEM = Regex("""^\s+-\s+(\S+)\s*$""")

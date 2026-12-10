@@ -171,7 +171,7 @@ class VegaMediaParsersTest {
 
     // ── appSessions / audioState ──────────────────────────────────────────────
 
-    // `vlcm dump-state` on Vega OS 2.1 while VideoApp (pid 2030) played: InstId lines carry no `id:`,
+    // `vlcm dump-state` on a newer Vega OS 2.x build while VideoApp (pid 2030) played: InstId lines carry no `id:`,
     // and sessions are listed per process under `SessionStateManager:`.
     private val dumpStateSessionManager = """
         Process: 30939, Lib: /var/lib/pkgmgrd/packages/com.example.launcher_0/lib/armv7/lib.so, Prefix: , Running: true

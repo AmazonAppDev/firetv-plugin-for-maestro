@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 
 /**
  * A Vega WebView keeps its host element `focused="true"` while the focused DOM element sits inside
- * it. The trees are parsed by [VegaXmlParser] from XML shaped like a Callie (Vega OS 2.0) dump,
+ * it. The trees are parsed by [VegaXmlParser] from XML shaped like a Vega OS 2.0 dump,
  * including the `<traits><focusable focused=".."/></traits>` marker the toolkit puts under every
  * focusable element: the parser keeps it as a boundless child node.
  */

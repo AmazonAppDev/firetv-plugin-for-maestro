@@ -23,7 +23,7 @@ their workarounds.
 
 | Device type | Details | Connection |
 |---|---|---|
-| **Vega TV (physical)** | Vega OS 2.0 and 2.1, armv7. Locked, non-root device with developer mode on (as a 3P developer has it) | USB, and a remote device connection |
+| **Vega TV (physical)** | Vega OS 2.x, armv7. Locked, non-root device with developer mode on (as a 3P developer has it) | USB, and a remote device connection |
 | **Vega Virtual Device (VVD)** | Vega OS 2.0, aarch64, on the Mac | local |
 | **Fire TV (Fire OS 8)** | Fire OS 8.0 (Android 11), armeabi-v7a, not rooted | USB |
 
@@ -122,6 +122,7 @@ either (see KI-1).
 | KI-5 | Keys are sent as numeric key codes that can change between OS updates | Vega TV | Minor | none needed today | Open |
 | KI-6 | Fire TV: `assertAudioPlaybackState` never detects *paused* | Fire TV | Minor | ✅ read `dumpsys media_session` | Open |
 | KI-7 | `switchTo` to a device that isn't connected ignores `optional: true` | Vega TV, Fire TV | Minor | ❌ none | Open |
+| KI-8 | Fire TV: `launchApp` fails for apps that have only a TV launcher entry | Fire TV | Major | ✅ `arguments: activity:` | Open |
 
 ### KI-1: `optional: true` is ignored by several plugin commands
 **What happens:** a failing `navigateTo` (Vega), `findAndExecuteRemoteMoves`, `navigateOnList` or `pushFile` with
@@ -180,3 +181,27 @@ AAudio stream stays *started* after the pause, then stops. The video check uses 
 **What happens:** the flow aborts ("Device with id … is not connected") instead of WARNED. Without `optional`, the
 error is clear and expected.
 **Workaround:** none in Maestro. Check that the device is connected before the run.
+
+### KI-8: Fire TV: `launchApp` fails for apps that have only a TV launcher entry
+**What happens:** on Fire OS, `launchApp` reports `Unable to launch app <appId>` for an installed app whose manifest
+declares only the `LEANBACK_LAUNCHER` category, as many streaming apps do. The on-device driver asks Android for the
+app's launch intent, and Android looks only for the regular launcher categories. Apps that also declare `LAUNCHER`
+launch normally.
+**Workaround:** pass the app's TV launcher activity. Find it once:
+
+```bash
+adb -s <serial> shell cmd package resolve-activity --brief -a android.intent.action.MAIN \
+    -c android.intent.category.LEANBACK_LAUNCHER <appId>
+```
+
+The last line of the output is `<appId>/<activity>`. Then launch it with:
+
+```yaml
+- launchApp:
+    appId: <appId>
+    arguments:
+      activity: <activity>
+```
+
+`arguments` is ignored on Vega TV, so in a flow shared by both families put this step in a `runFlow` with
+`when: platform: Android`.

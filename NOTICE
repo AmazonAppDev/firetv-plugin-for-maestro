@@ -15,8 +15,9 @@ This project includes the following third-party material, each under its own lic
   * WebDriverAgent (https://github.com/facebookarchive/WebDriverAgent)
     Copyright (c) 2015-present, Facebook, Inc. BSD 3-Clause license; full text in
     licenses/LICENSE-WebDriverAgent.txt.
-    Portions of maestro-ios-xctest-runner/maestro-driver-iosUITests (Categories, Utilities) and the
-    iOS driver archives built from them (maestro-ios-driver/src/main/resources).
+    Portions of maestro-ios-xctest-runner/maestro-driver-iosUITests (Categories, Utilities,
+    PrivateHeaders) and the iOS driver archives built from them
+    (maestro-ios-driver/src/main/resources).
     The headers of those files mention a PATENTS file; the WebDriverAgent repository no longer
     contains one, and its license is the BSD 3-Clause text reproduced in that file.
 
@@ -24,6 +25,11 @@ This project includes the following third-party material, each under its own lic
     Copyright (c) 2017 Wix.com. MIT license; full text, with the notices of the code it includes
     (JPSimulatorHacks, GBCli, ObjCCLIInfra, DTXLoggingInfra), in licenses/LICENSE-AppleSimulatorUtils.txt.
     Prebuilt binary maestro-cli/src/main/resources/deps/applesimutils.
+
+  * FlyingFox 0.22.0 (https://github.com/swhitty/FlyingFox)
+    Copyright (c) 2022 Simon Whitty. MIT license; full text in licenses/LICENSE-FlyingFox.txt.
+    Swift package (FlyingFox and FlyingSocks) used by maestro-ios-xctest-runner and compiled into the
+    iOS driver archives (maestro-ios-driver/src/main/resources).
 
 Binary distributions built from this project also contain third-party libraries resolved from Maven
 Central and Google's Maven repository, each under its own license.

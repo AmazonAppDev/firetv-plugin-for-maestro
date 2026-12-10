@@ -1,6 +1,6 @@
 # Changelog
 
-## tv-2.4.0: Amazon Fire TV plugin for Maestro (unreleased)
+## tv-2.4.0: Amazon Fire TV plugin for Maestro
 
 The first release of Amazon Fire TV plugin for Maestro. It is based on Maestro 2.4.0, and
 `maestro --version` prints 2.4.0; the bundled Fire TV commands are version 1.0.0
@@ -37,8 +37,10 @@ The first release of Amazon Fire TV plugin for Maestro. It is based on Maestro 2
   upgrade prompt.
 - **Dependencies updated to clear known CVEs** (none reachable in Maestro, but they show in dependency scans),
   as Maestro's main branch does: gRPC 1.82.4, Protobuf 3.25.9, Netty 4.1.141, Jackson 2.18.12, Ktor 2.3.13,
-  Micrometer 1.15.12, log4j 2.25.5, commons-lang3 3.22.0, plus version floors for Guava, commons-compress,
+  Micrometer 1.15.12, log4j 2.25.5, commons-lang3 3.18.0, plus version floors for Guava, commons-compress,
   OpenTelemetry and Rhino. Tests use WireMock 3.13.2 on Jetty 12.
+- **Known issues:** see [TEST_REPORT.md](TEST_REPORT.md#known-issues), including KI-8: on Fire OS, `launchApp`
+  needs the app's TV launcher activity for apps that have only a TV launcher entry.
 
 ## Maestro (upstream) history
 
