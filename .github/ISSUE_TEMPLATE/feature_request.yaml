@@ -1,17 +1,18 @@
 name: Suggest a feature
-description: You want to share a new idea to improve Maestro.
+description: You want to share a new idea to improve Amazon Fire TV plugin for Maestro.
 body:
   - type: markdown
     attributes:
       value: >
-        ### Thank you for using Maestro!
+        ### Thank you for using Amazon Fire TV plugin for Maestro!
 
 
         We can't wait to hear your idea!
 
 
-        First though, please search the [existing issues] to see if an issue
-        already exists for the feature you need. Maybe someone already did the
+        First though, please search the existing issues of this repository to see
+        if an issue already exists for the feature you need. Ideas that are not
+        specific to Fire TV belong in the [Maestro project]. Maybe someone already did the
         job for you and you don't need to fill this template.
 
 
@@ -25,7 +26,7 @@ body:
         be closed.
 
 
-        [existing issues]: https://github.com/mobile-dev-inc/maestro/issues
+        [Maestro project]: https://github.com/mobile-dev-inc/maestro/issues
   - type: textarea
     attributes:
       label: Use case

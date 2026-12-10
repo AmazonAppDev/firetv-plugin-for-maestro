@@ -1,0 +1,9 @@
+appId: com.example.webcontent
+androidWebViewHierarchy: devtools
+onFlowComplete:
+  - pressKey: home
+---
+- testConfigureWebContent: default
+- assertTrue:
+    condition: ${1+1}
+    label: "Flow config parsed"

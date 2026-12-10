@@ -1,6 +1,7 @@
 /*
  *
  *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -40,7 +41,10 @@ data class YamlElementSelector(
     val rightOf: YamlElementSelectorUnion? = null,
     val containsChild: YamlElementSelectorUnion? = null,
     val containsDescendants: List<YamlElementSelectorUnion>? = null,
+    val siblingOf: YamlElementSelectorUnion? = null,
+    val relativeIndex: Int? = null,
     val traits: String? = null,
+    val className: String? = null,
     val index: String? = null,
     val enabled: Boolean? = null,
     val selected: Boolean? = null,

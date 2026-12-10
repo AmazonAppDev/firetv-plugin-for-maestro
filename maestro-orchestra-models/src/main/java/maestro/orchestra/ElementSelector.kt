@@ -1,6 +1,7 @@
 /*
  *
  *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -32,7 +33,9 @@ data class ElementSelector(
     val rightOf: ElementSelector? = null,
     val containsChild: ElementSelector? = null,
     val containsDescendants: List<ElementSelector>? = null,
+    val siblingOf: SiblingSelector? = null,
     val traits: List<ElementTrait>? = null,
+    val classNameRegex: String? = null,
     val index: String? = null,
     val enabled: Boolean? = null,
     @Deprecated("This is a deprecated field, please use the optional in commands interface")
@@ -50,6 +53,11 @@ data class ElementSelector(
         val tolerance: Int? = null,
     )
 
+    data class SiblingSelector(
+        val anchor: ElementSelector,
+        val relativeIndex: Int,
+    )
+
     fun evaluateScripts(jsEngine: JsEngine): ElementSelector {
         return copy(
             textRegex = textRegex?.evaluateScripts(jsEngine),
@@ -60,6 +68,8 @@ data class ElementSelector(
             rightOf = rightOf?.evaluateScripts(jsEngine),
             containsChild = containsChild?.evaluateScripts(jsEngine),
             containsDescendants = containsDescendants?.map { it.evaluateScripts(jsEngine) },
+            siblingOf = siblingOf?.let { it.copy(anchor = it.anchor.evaluateScripts(jsEngine)) },
+            classNameRegex = classNameRegex?.evaluateScripts(jsEngine),
             index = index?.evaluateScripts(jsEngine),
             childOf = childOf?.evaluateScripts(jsEngine),
             css = css?.evaluateScripts(jsEngine),
@@ -109,6 +119,10 @@ data class ElementSelector(
             descriptions.add("Contains descendants: [$descendantDescriptions]")
         }
 
+        siblingOf?.let {
+            descriptions.add("Sibling ${"%+d".format(it.relativeIndex)} of: ${it.anchor.description()}")
+        }
+
         size?.let {
             var description = "Size: ${it.width}x${it.height}"
             it.tolerance?.let { tolerance ->
@@ -122,6 +136,10 @@ data class ElementSelector(
             descriptions.add(
                 "Has traits: ${traits.joinToString(", ") { it.description }}"
             )
+        }
+
+        classNameRegex?.let {
+            descriptions.add("Class name: $it")
         }
 
         index?.let {

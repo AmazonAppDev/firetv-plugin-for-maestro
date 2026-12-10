@@ -109,7 +109,7 @@ class QueryCommand : Runnable {
                 )
             }
         }
-        System.err.println("This command is deprecated. Use \"maestro studio\" instead.".red())
+        System.err.println("This command is deprecated. Use \"maestro hierarchy\" instead.".red())
     }
 
 }

@@ -1,6 +1,10 @@
 #!/bin/sh
 
+set -e
+
 ./gradlew :maestro-cli:installDist
+
+mkdir -p ~/.maestro
 
 rm -rf ~/.maestro/bin
 rm -rf ~/.maestro/lib

@@ -1,0 +1,33 @@
+[ {
+   "description": "{\"attached\":true,\"empty\":false,\"height\":1080,\"never_attached\":false,\"screenX\":0,\"screenY\":0,\"visible\":true,\"width\":1920}",
+   "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@19252f117e968be35c9162c9b980d7bb12733deb/inspector.html?ws=localhost:19501/devtools/page/CF3CB6C9184671B3716ED779B576C4EF",
+   "id": "CF3CB6C9184671B3716ED779B576C4EF",
+   "title": "Sample Application - interactive",
+   "type": "page",
+   "url": "app-package://100.100/index.html?lloc=homepage&sloc=opapp-epg&op_app_launch_params=c2FtcGxl#/home",
+   "webSocketDebuggerUrl": "ws://localhost:19501/devtools/page/CF3CB6C9184671B3716ED779B576C4EF"
+}, {
+   "description": "{\"attached\":true,\"empty\":false,\"height\":1080,\"never_attached\":false,\"screenX\":0,\"screenY\":0,\"visible\":false,\"width\":1920}",
+   "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@19252f117e968be35c9162c9b980d7bb12733deb/inspector.html?ws=localhost:19501/devtools/page/31E4F8D4D457430BCC7DD29EA3111A9D",
+   "id": "31E4F8D4D457430BCC7DD29EA3111A9D",
+   "title": "about:blank",
+   "type": "page",
+   "url": "about:blank",
+   "webSocketDebuggerUrl": "ws://localhost:19501/devtools/page/31E4F8D4D457430BCC7DD29EA3111A9D"
+}, {
+   "description": "{\"attached\":true,\"empty\":false,\"height\":1080,\"never_attached\":false,\"screenX\":0,\"screenY\":0,\"visible\":true,\"width\":1920}",
+   "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@19252f117e968be35c9162c9b980d7bb12733deb/inspector.html?ws=localhost:19501/devtools/page/9EDC9998AD116C00950AD81CE61311C1",
+   "id": "9EDC9998AD116C00950AD81CE61311C1",
+   "title": "interactive video window",
+   "type": "page",
+   "url": "app-package://100.100/videoWindow.html",
+   "webSocketDebuggerUrl": "ws://localhost:19501/devtools/page/9EDC9998AD116C00950AD81CE61311C1"
+}, {
+   "description": "{\"attached\":false,\"empty\":true,\"never_attached\":true,\"screenX\":0,\"screenY\":0,\"visible\":true}",
+   "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@19252f117e968be35c9162c9b980d7bb12733deb/inspector.html?ws=localhost:19501/devtools/page/01A723A9B431374B6FDD1D3FD0EC30A2",
+   "id": "01A723A9B431374B6FDD1D3FD0EC30A2",
+   "title": "",
+   "type": "page",
+   "url": "",
+   "webSocketDebuggerUrl": "ws://localhost:19501/devtools/page/01A723A9B431374B6FDD1D3FD0EC30A2"
+} ]

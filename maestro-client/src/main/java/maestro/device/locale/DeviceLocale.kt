@@ -1,3 +1,23 @@
+/*
+ *
+ *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ *
+ */
+
 package maestro.device.locale
 
 import maestro.device.Platform
@@ -36,6 +56,8 @@ sealed interface DeviceLocale {
         Platform.ANDROID -> AndroidLocale.fromString(localeString)
         Platform.IOS -> IosLocale.fromString(localeString)
         Platform.WEB -> WebLocale.fromString(localeString)
+        // Vega does not yet have a locale implementation.
+        Platform.VEGA -> throw LocaleValidationException("Locale operations are not yet implemented for Vega")
       }
     }
 
@@ -59,6 +81,8 @@ sealed interface DeviceLocale {
         Platform.ANDROID -> AndroidLocale.all
         Platform.IOS -> IosLocale.entries
         Platform.WEB -> WebLocale.entries
+        // Vega does not yet have a locale implementation.
+        Platform.VEGA -> throw LocaleValidationException("Locale operations are not yet implemented for Vega")
       }
     }
 
@@ -70,6 +94,8 @@ sealed interface DeviceLocale {
         Platform.ANDROID -> AndroidLocale.allCodes
         Platform.IOS -> IosLocale.allCodes
         Platform.WEB -> WebLocale.allCodes
+        // Vega does not yet have a locale implementation.
+        Platform.VEGA -> throw LocaleValidationException("Locale operations are not yet implemented for Vega")
       }
     }
 
@@ -82,6 +108,8 @@ sealed interface DeviceLocale {
         Platform.ANDROID -> AndroidLocale.find(languageCode, countryCode)
         Platform.IOS -> IosLocale.find(languageCode, countryCode)
         Platform.WEB -> WebLocale.find(languageCode, countryCode)
+        // Vega does not yet have a locale implementation.
+        Platform.VEGA -> throw LocaleValidationException("Locale operations are not yet implemented for Vega")
       }
     }
 
@@ -91,6 +119,8 @@ sealed interface DeviceLocale {
         Platform.ANDROID -> AndroidLocale.fromString("en_US")
         Platform.IOS -> IosLocale.fromString("en_US")
         Platform.WEB -> WebLocale.fromString("en_US")
+        // Vega does not yet have a locale implementation.
+        Platform.VEGA -> throw LocaleValidationException("Locale operations are not yet implemented for Vega")
       }
     }
 

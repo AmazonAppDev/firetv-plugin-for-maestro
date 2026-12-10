@@ -1,0 +1,15 @@
+appId: com.example.webcontent
+androidWebViewHierarchy: devtools
+onFlowComplete:
+  - pressKey: home
+---
+# A runFlow with env: makes Orchestra push the DevTools flag again; the profile must survive it and the onFlowComplete list.
+- testConfigureWebContent: src/test/resources/webcontent/profile.yaml
+- runFlow:
+    env:
+      X: "1"
+    commands:
+      - pressKey: home
+- assertTrue:
+    condition: ${1+1}
+    label: "Flow config parsed"

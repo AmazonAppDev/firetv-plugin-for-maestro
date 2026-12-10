@@ -1,6 +1,7 @@
 /*
  *
  *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -114,16 +115,11 @@ class AndroidDriver(
 
     private fun startInstrumentationSession(port: Int = 7001) {
         val startTime = System.currentTimeMillis()
-        val apiLevel = getDeviceApiLevel()
-
-        val instrumentationCommand = buildString {
-            append("am instrument -w ")
-            if (apiLevel >= 26) append("-m ")
-            append("-e debug false ")
-            append("-e class 'dev.mobile.maestro.MaestroDriverService#grpcServer' ")
-            append("-e port $port ")
-            append("dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner &\n")
+        val waitForAm = dadb.isLlkdRunning()
+        if (waitForAm) {
+            LOGGER.info("llkd is running on the device; the driver's launch shell will wait for am")
         }
+        val instrumentationCommand = instrumentationCommand(getDeviceApiLevel(), port, waitForAm)
 
         open = true
         while (System.currentTimeMillis() - startTime < getStartupTimeout()) {
@@ -1058,6 +1054,10 @@ class AndroidDriver(
                 attributesBuilder["focused"] = node.getAttribute("focused")
             }
 
+            if (node.hasAttribute("focusable")) {
+                attributesBuilder["focusable"] = node.getAttribute("focusable")
+            }
+
             if (node.hasAttribute("checked")) {
                 attributesBuilder["checked"] = node.getAttribute("checked")
             }
@@ -1246,6 +1246,38 @@ class AndroidDriver(
         return response.output
     }
 
+    override fun waitForDisconnect(timeoutMs: Long) {
+        val offline = MaestroTimer.retryUntilTrue(timeoutMs, POLL_INTERVAL_MS) {
+            try {
+                shell("echo online").isBlank()
+            } catch (e: Exception) {
+                true
+            }
+        }
+        if (offline) {
+            LOGGER.info("Device confirmed offline")
+        } else {
+            throw RuntimeException("Device never went offline within $timeoutMs ms — reset may have failed")
+        }
+    }
+
+    override fun waitForDevice(timeoutMs: Long) {
+        // The broad catch is intentional: while the device is rebooting,
+        // transport is unstable so any exception means "not ready yet"
+        val online = MaestroTimer.retryUntilTrue(timeoutMs, POLL_INTERVAL_MS) {
+            try {
+                shell("echo online").trim() == "online"
+            } catch (e: Exception) {
+                false
+            }
+        }
+        if (online) {
+            LOGGER.info("Device is back online")
+        } else {
+            throw RuntimeException("Device did not come back online within $timeoutMs ms")
+        }
+    }
+
     private fun getStartupTimeout(): Long = runCatching {
         System.getenv(MAESTRO_DRIVER_STARTUP_TIMEOUT).toLong()
     }.getOrDefault(SERVER_LAUNCH_TIMEOUT_MS)
@@ -1301,6 +1333,7 @@ class AndroidDriver(
         private const val SERVER_LAUNCH_TIMEOUT_MS = 15000L
         private const val MAESTRO_DRIVER_STARTUP_TIMEOUT = "MAESTRO_DRIVER_STARTUP_TIMEOUT"
         private const val WINDOW_UPDATE_TIMEOUT_MS = 750
+        private const val POLL_INTERVAL_MS = 2_000L
 
         private val REGEX_OPTIONS = setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL, RegexOption.MULTILINE)
 
@@ -1318,3 +1351,28 @@ class AndroidDriver(
         private const val CHUNK_SIZE = 1024L * 1024L * 3L
     }
 }
+
+/**
+ * The shell command that starts the driver's instrumentation in the background.
+ *
+ * adbd reaps the launch shell only once am closes stdout, so a shell that exits right after backgrounding
+ * am stays a zombie for the whole session. llkd answers that zombie after 10 minutes by killing adbd, and
+ * the driver with it. With [waitForAm] the shell waits for am instead; am itself is launched the same way
+ * in both cases. The wait is limited to devices running llkd until it has been proven on the others.
+ */
+internal fun instrumentationCommand(apiLevel: Int, port: Int, waitForAm: Boolean): String = buildString {
+    append("am instrument -w ")
+    if (apiLevel >= 26) append("-m ")
+    append("-e debug false ")
+    append("-e class 'dev.mobile.maestro.MaestroDriverService#grpcServer' ")
+    append("-e port $port ")
+    append("dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner &")
+    if (waitForAm) append(" wait")
+    append("\n")
+}
+
+/** Whether llkd, the daemon that kills the parent of a long-lived zombie, runs on the device. An unknown answer counts as no. */
+internal fun Dadb.isLlkdRunning(): Boolean =
+    runCatching { shell("pidof llkd") }
+        .map { it.exitCode == 0 && it.output.isNotBlank() }
+        .getOrDefault(false)

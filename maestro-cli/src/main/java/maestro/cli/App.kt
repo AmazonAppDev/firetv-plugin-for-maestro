@@ -1,6 +1,7 @@
 /*
  *
  *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -32,7 +33,9 @@ import maestro.cli.command.ListCloudDevicesCommand
 import maestro.cli.command.ListDevicesCommand
 import maestro.cli.command.LoginCommand
 import maestro.cli.command.LogoutCommand
-import maestro.cli.command.McpCommand
+// MCP-DISABLED - START
+// import maestro.cli.command.McpCommand
+// MCP-DISABLED - STOP
 import maestro.cli.command.PrintHierarchyCommand
 import maestro.cli.command.QueryCommand
 import maestro.cli.command.RecordCommand
@@ -72,7 +75,9 @@ import kotlin.system.exitProcess
         ChatCommand::class,
         CheckSyntaxCommand::class,
         DriverCommand::class,
-        McpCommand::class,
+        // MCP-DISABLED - START
+        // McpCommand::class,
+        // MCP-DISABLED - STOP
     ]
 )
 class App {

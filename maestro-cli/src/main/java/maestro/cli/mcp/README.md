@@ -1,5 +1,8 @@
 # Maestro MCP Server
 
+> **Amazon Fire TV plugin for Maestro:** the MCP server is disabled in this distribution. To re-enable it, see
+> the `MCP-DISABLED` markers in `settings.gradle.kts`, `maestro-cli/build.gradle.kts` and `App.kt`.
+
 ## Overview
 
 The Maestro MCP (Model Context Protocol) server enables LLM-driven automation and orchestration of Maestro commands and device management. It serves two primary functions for calling LLMs:

@@ -1,6 +1,49 @@
 # Changelog
 
-## Unreleased
+## tv-2.4.0: Amazon Fire TV plugin for Maestro (unreleased)
+
+The first release of Amazon Fire TV plugin for Maestro. It is based on Maestro 2.4.0, and
+`maestro --version` prints 2.4.0; the bundled Fire TV commands are version 1.0.0
+(`maestro-firetv-plugins-1.0.0.jar`).
+
+- **Vega OS driver** (`VegaDriver`): runs flows on Vega OS Fire TV devices through the on-device
+  Automation Toolkit, over `vda`. It works on retail devices in Developer Mode and needs no root: the
+  CLI enables the Automation Toolkit itself.
+- **Fire OS support** (`FireOSDriver`, built on Maestro's Android driver): runs flows on Fire OS TV
+  devices over `adb`. On a device without a touchscreen, `tapOn`, `doubleTapOn` and `longPressOn` move
+  focus to the element with the D-pad and press CENTER, as on Vega, instead of injecting a touch the TV
+  ignores (KI-4 in [TEST_REPORT.md](TEST_REPORT.md)).
+- **Maestro Studio not included:** Maestro's legacy browser-based Studio (`maestro-studio`) is removed, as
+  Maestro itself did in 2.6.0, so building needs no Node.js or npm; `maestro studio` prints a notice.
+- **Plugin SDK** (`maestro-plugins`, `maestro-plugin-sdk`): custom YAML commands as plugins. The CLI
+  finds them with Java ServiceLoader (for example a plugin JAR copied into `~/.maestro/lib/`) and runs
+  the handler for the connected device family. See [docs/PLUGIN_AUTHORING_GUIDE.md](docs/PLUGIN_AUTHORING_GUIDE.md).
+- **20 Fire TV commands**, bundled with the CLI (`maestro-firetv-plugins`) and documented in
+  [docs/PLUGINS_REFERENCE.md](docs/PLUGINS_REFERENCE.md):
+  - Navigation and input: `navigateTo`, `navigateOnList`, `findAndExecuteRemoteMoves`, `pressKey`
+  - Assertions: `assertActivity`, `assertAppInstalled`, `assertLogs`, `assertVideoPlaybackState`,
+    `assertAudioPlaybackState`
+  - Logs and shell: `clearLogs`, `runShellCommand`
+  - Device: `rebootDevice`, `recoverDevice`, `factoryResetDevice`, `waitForDeviceUptime`, `getLocale`,
+    `getOsVersion`
+  - Files: `pushFile`, `pullFile`
+  - Web content: `configureWebContent` (Fire OS)
+- **Fixed before the first release:** `optional: true` now works for plugin commands (KI-1), and on
+  Vega the hierarchy keeps `focusable`, so plugin checks for focusable elements match.
+- **Changed from Maestro 2.4.0:** the direct OpenAI and Anthropic clients are left out and Maestro's
+  cloud AI commands (`assertWithAI`, `assertNoDefectsWithAI`, `extractTextWithAI`) are disabled; MCP
+  (`maestro mcp`) is disabled. No telemetry: usage analytics (PostHog), error reports, screen
+  reports and the update check are no-ops (`TELEMETRY-DISABLED`), so the CLI never shows Maestro's
+  upgrade prompt.
+- **Dependencies updated to clear known CVEs** (none reachable in Maestro, but they show in dependency scans),
+  as Maestro's main branch does: gRPC 1.82.4, Protobuf 3.25.9, Netty 4.1.141, Jackson 2.18.12, Ktor 2.3.13,
+  Micrometer 1.15.12, log4j 2.25.5, commons-lang3 3.22.0, plus version floors for Guava, commons-compress,
+  OpenTelemetry and Rhino. Tests use WireMock 3.13.2 on Jetty 12.
+
+## Maestro (upstream) history
+
+The entries below are the release notes of [Maestro](https://github.com/mobile-dev-inc/maestro), up to
+2.4.0, the version this project is based on.
 
 ## 2.4.0
 
@@ -706,7 +749,7 @@ CLI
 
 ## 1.24.0 - 2023-03-07
 
-- Change: LaunchApp command sets all app permissions to allow ([documentation](https://maestro.mobile.dev/reference/app-lifecycle))
+- Change: LaunchApp command sets all app permissions to allow ([documentation](https://docs.maestro.dev/reference/commands-available/launchapp))
 - Feature: LaunchApp supports specifying app permission state
 - Feature: On Android it is now possible to force links to be opened in the browser
 - Fix: Autocorrect is no longer applied to inputText on iOS

@@ -1,5 +1,9 @@
 # maestro-ai
 
+> **Amazon Fire TV plugin for Maestro:** the OpenAI and Anthropic clients and the demo app below are not
+> built in this distribution (see the `THIRD-PARTY-GENAI-DISABLED` markers in `build.gradle.kts`). Only the
+> cloud AI engine (`maestro.ai.cloud`) is compiled.
+
 This project implements AI support for use in Maestro.
 
 It's both a library and an executable demo app.

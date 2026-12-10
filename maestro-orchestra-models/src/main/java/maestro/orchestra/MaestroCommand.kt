@@ -1,6 +1,7 @@
 /*
  *
  *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -34,6 +35,7 @@ data class MaestroCommand(
     val scrollCommand: ScrollCommand? = null,
     val swipeCommand: SwipeCommand? = null,
     val backPressCommand: BackPressCommand? = null,
+    val switchSessionCommand: SwitchSessionCommand? = null,
     @Deprecated("Use assertConditionCommand") val assertCommand: AssertCommand? = null,
     val assertConditionCommand: AssertConditionCommand? = null,
     val assertScreenshotCommand: AssertScreenshotCommand? = null,
@@ -73,6 +75,7 @@ data class MaestroCommand(
     val setAirplaneModeCommand: SetAirplaneModeCommand? = null,
     val toggleAirplaneModeCommand: ToggleAirplaneModeCommand? = null,
     val retryCommand: RetryCommand? = null,
+    val pluginCommand: PluginCommand? = null,
 ) {
 
     constructor(command: Command) : this(
@@ -82,6 +85,7 @@ data class MaestroCommand(
         scrollCommand = command as? ScrollCommand,
         swipeCommand = command as? SwipeCommand,
         backPressCommand = command as? BackPressCommand,
+        switchSessionCommand = command as? SwitchSessionCommand,
         assertCommand = command as? AssertCommand,
         assertConditionCommand = command as? AssertConditionCommand,
         assertNoDefectsWithAICommand = command as? AssertNoDefectsWithAICommand,
@@ -120,7 +124,8 @@ data class MaestroCommand(
         addMediaCommand = command as? AddMediaCommand,
         setAirplaneModeCommand = command as? SetAirplaneModeCommand,
         toggleAirplaneModeCommand = command as? ToggleAirplaneModeCommand,
-        retryCommand = command as? RetryCommand
+        retryCommand = command as? RetryCommand,
+        pluginCommand = command as? PluginCommand
     )
 
     fun asCommand(): Command? = when {
@@ -130,6 +135,7 @@ data class MaestroCommand(
         scrollCommand != null -> scrollCommand
         swipeCommand != null -> swipeCommand
         backPressCommand != null -> backPressCommand
+        switchSessionCommand != null -> switchSessionCommand
         assertCommand != null -> assertCommand
         assertConditionCommand != null -> assertConditionCommand
         assertNoDefectsWithAICommand != null -> assertNoDefectsWithAICommand
@@ -169,6 +175,7 @@ data class MaestroCommand(
         setAirplaneModeCommand != null -> setAirplaneModeCommand
         toggleAirplaneModeCommand != null -> toggleAirplaneModeCommand
         retryCommand != null -> retryCommand
+        pluginCommand != null -> pluginCommand
         else -> null
     }
 

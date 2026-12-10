@@ -1,6 +1,7 @@
 /*
  *
  *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -109,5 +110,66 @@ interface Driver {
     fun queryOnDeviceElements(query: OnDeviceElementQuery): List<TreeNode> {
         return listOf()
     }
+
+    // ── Fire TV device primitives ──
+    // Default implementations throw UnsupportedOperationException for non-Fire TV platforms (configureWebContent
+    // ignores a removal). FireOSDriver and VegaDriver override these with real implementations.
+
+    fun shell(cmd: String, expectResponse: Boolean = true): String =
+        throw UnsupportedOperationException("shell() is not supported on this platform")
+
+    fun pressKey(key: maestro.amazon.AmazonKeyCode, longPress: Boolean = false): Unit =
+        throw UnsupportedOperationException("pressKey(AmazonKeyCode) is not supported on this platform")
+
+    /** Installs [config] as the web content profile, or removes the installed one with `null`; a removal is always accepted. */
+    fun configureWebContent(config: maestro.amazon.webcontent.WebContentConfig?) {
+        if (config != null) throw UnsupportedOperationException("Web content profiles are not supported on ${name()}")
+    }
+
+    fun pullFile(remotePath: String, localPath: String): Boolean =
+        throw UnsupportedOperationException("pullFile() is not supported on this platform")
+
+    fun pushFile(files: List<File>, destPath: String): Unit =
+        throw UnsupportedOperationException("pushFile() is not supported on this platform")
+
+    fun installApp(appFile: File): Boolean =
+        throw UnsupportedOperationException("installApp() is not supported on this platform")
+
+    fun rootDevice(): Boolean =
+        throw UnsupportedOperationException("rootDevice() is not supported on this platform")
+
+    /**
+     * Re-establishes the driver session after a disruptive operation (reboot, factory reset).
+     * FireOSDriver: calls open() (reinstalls APKs unconditionally — no guard).
+     * VegaDriver: removes stale port forward, re-establishes, waits for AT.
+     *
+     * @param timeoutMs Budget hint — platforms have their own internal ceilings
+     *                  (FireOS: ~15s via SERVER_LAUNCH_TIMEOUT_MS, Vega: 90s via AT polling).
+     */
+    fun reconnect(timeoutMs: Long = 30_000L): Unit =
+        throw UnsupportedOperationException("reconnect() is not supported on this platform")
+
+    /**
+     * Blocks until the device disconnects from the host transport (e.g. after a reboot or factory
+     * reset). Used to confirm a disruptive operation has taken effect before waiting for the device
+     * to come back.
+     *
+     * @param timeoutMs Budget hint — platforms have their own internal ceilings.
+     */
+    fun waitForDisconnect(timeoutMs: Long): Unit =
+        throw UnsupportedOperationException("waitForDisconnect() is not supported on this platform")
+
+    /**
+     * Blocks until the device is back and reachable on the host transport (e.g. after a reboot or
+     * factory reset).
+     *
+     * @param timeoutMs Budget hint — platforms have their own internal ceilings.
+     */
+    fun waitForDevice(timeoutMs: Long): Unit =
+        throw UnsupportedOperationException("waitForDevice() is not supported on this platform")
+
+    // Fire TV device property — returns the OS version string for Fire TV devices, null for others.
+    val osVersion: String?
+        get() = null
 
 }

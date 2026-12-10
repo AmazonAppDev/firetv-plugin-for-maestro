@@ -1,45 +1,40 @@
-# Production Releases
+# Releasing
 
-## Prepare
+Amazon Fire TV plugin for Maestro is a fork of [Maestro](https://github.com/mobile-dev-inc/maestro), maintained by
+Amazon's UIAutomator team. This page describes how releases are named, branched and published.
 
-1. Define the next semantic version
+## Versions and tags
 
-   Semantic versioning: a.b.c
+- Each release is a git tag named after the Maestro release it is based on. `tv-2.4.0` is the first release on
+  Maestro 2.4.0.
+- Later releases on the same Maestro base add a fourth number: `tv-2.4.0.1`, `tv-2.4.0.2`, and so on. The first
+  release on a new Maestro base is `tv-<Maestro version>`, for example `tv-2.10.0`. These tags don't follow
+  Semantic Versioning.
+- `maestro --version` prints the Maestro version. The bundled Fire TV commands have their own version, in the name
+  of `maestro-firetv-plugins-<version>.jar`. The release notes give both.
+- Release tags are annotated, and they are never moved or deleted. Maestro's own `v*` and `cli-*` tags are not
+  published here.
 
-   - a: major breaking changes
-   - b: new functionality, new features
-   - c: any other small changes
+## Branches
 
-2. Checkout the main branch and make sure it is up-to-date: `git checkout main && git pull`
-3. Create a new branch
-4. Update the CHANGELOG.md file with changes of this release, you should add a new section with your version number and the relevant updates, like the ones that exist on the previous versions
-5. Change the version in `gradle.properties`
-6. Change the version in `maestro-cli/gradle.properties`
-7. `git commit -am "Prepare for release X.Y.Z."` (where X.Y.Z is the new version)
-8. Submit a PR with the changes against the main branch
-9. Merge the PR
+- `main` is the latest release line and the default branch.
+- There is one branch per Maestro base: `maestro-2.4.0`, later `maestro-2.10.0`. Within a base, `main` only moves
+  forward to the newest release. Moving to a new Maestro base joins `main` with a merge commit.
+- Only the newest base gets fixes. Older base branches stay as they are, read-only.
+- Published history is never rewritten: there are no force pushes, and pull requests are merged with a merge commit.
 
-## Tag
+## How a release is made
 
-1. `git tag -a vX.Y.Z -m "Version X.Y.Z"` (where X.Y.Z is the new version)
-2. `git push --tags`
-3. Wait until all Publish actions have completed https://github.com/mobile-dev-inc/maestro/actions
+Until the end of February 2027, development and testing happen in Amazon's internal repository. For each release:
 
-## Publish Maven Central
+1. The changes are code-reviewed and tested, including on Fire TV devices.
+2. Amazon's release QA team, and then the product owner, approve the release candidate.
+3. The approved commits are added to the base branch. When CI passes on them, `main` moves to the same commit and
+   the release is tagged.
+4. A GitHub Release is published with the notes from [CHANGELOG.md](CHANGELOG.md).
 
-1. Trigger the [Publish Release action](https://github.com/mobile-dev-inc/maestro/actions/workflows/publish-release.yml)
-   - ATTENTION: Wait for it to finish
-3. Go to [OSS Sonatype](https://s01.oss.sonatype.org/) and login with user/password
-4. Go to Staging Repositories, select the repository uploaded from the trigger above.
-5. Click "Close" and then "Release". Each of these operations take a couple minutes to complete
+Releases come out monthly. A fix for a security issue or a severe bug can be released between monthly releases,
+through the same steps. Report security issues as described in [SECURITY.md](SECURITY.md), not in public issues.
 
-____________________________________________________________________________________________________________________________________________________
-**CAUTION:** You should go back to the [notion document](https://www.notion.so/Maestro-Release-Run-Book-78159c6f80de4492a6e9e05bb490cf60?pvs=4) to see how to update the **Robin** and **Maestro Cloud** versions before updating the **CLI**
-____________________________________________________________________________________________________________________________________________________
-
-## Publish CLI
-
-1. Trigger the [Publish CLI Github action](https://github.com/mobile-dev-inc/Maestro/actions/workflows/publish-cli.yaml)
-2. Test installing the cli by running `curl -Ls "https://get.maestro.mobile.dev" | bash`
-3. Check the version number `maestro --version`
-
+From the end of February 2027, development moves to this repository: pull requests run public CI, and releases are
+approved here.

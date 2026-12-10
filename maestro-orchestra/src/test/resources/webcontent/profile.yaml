@@ -1,0 +1,4 @@
+# The profile the web content lifetime flows install through TestWebContentPlugin. Those tests check the DevTools flag
+# the driver forwards, not the profile's content.
+sockets:
+  extra: [extra-socket]

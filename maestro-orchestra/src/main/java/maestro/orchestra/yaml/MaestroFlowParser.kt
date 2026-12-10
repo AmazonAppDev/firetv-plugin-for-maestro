@@ -1,6 +1,7 @@
 /*
  *
  *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -37,8 +38,10 @@ import com.fasterxml.jackson.module.kotlin.MissingKotlinParameterException
 import maestro.orchestra.MaestroCommand
 import maestro.orchestra.WorkspaceConfig
 import maestro.orchestra.error.InvalidFlowFile
+import maestro.plugins.PluginManager
 import maestro.orchestra.error.MediaFileNotFound
 import maestro.orchestra.util.Env.withEnv
+import maestro.orchestra.yaml.PluginCommandParsing.parsePluginCommandToYamlFluentOrThrow
 import org.intellij.lang.annotations.Language
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -149,7 +152,7 @@ private val allCommands = (stringCommands.keys + objectCommands).distinct()
 private const val DOCS_FIRST_FLOW = "https://docs.maestro.dev/getting-started/writing-your-first-flow"
 private const val DOCS_COMMANDS = "https://docs.maestro.dev/api-reference/commands"
 
-private class ParseException(
+internal class ParseException(
     val location: JsonLocation,
     val title: String,
     @Language("markdown") val errorMessage: String,
@@ -323,6 +326,10 @@ private object YamlCommandDeserializer : JsonDeserializer<YamlFluentCommand>() {
     private fun parseStringCommand(parser: JsonParser): YamlFluentCommand {
         val commandLocation = parser.currentLocation()
         val commandText = parser.text
+        // PLUGIN PRIORITY: Check plugins FIRST so they can override built-in commands
+        if (PluginManager.isPluginCommand(commandText)) {
+            return parsePluginCommandToYamlFluentOrThrow(commandText, null, commandLocation)
+        }
         val command = stringCommands[commandText]
         if (command != null) return command(parser.currentLocation())
         if (commandText in objectCommands) {
@@ -350,6 +357,20 @@ private object YamlCommandDeserializer : JsonDeserializer<YamlFluentCommand>() {
     private fun parseObjectCommand(parser: JsonParser): YamlFluentCommand {
         val commandLocation = parser.currentLocation()
         val commandName = parser.nextFieldName()
+        // PLUGIN PRIORITY: Check plugins FIRST so they can override built-in commands
+        if (PluginManager.isPluginCommand(commandName)) {
+            parser.nextToken()
+            val yamlContent = parser.codec.readValue(parser, Any::class.java)
+            val nextToken = parser.nextToken()
+            if (nextToken != JsonToken.END_OBJECT) {
+                throw ParseException(
+                    location = parser.currentLocation(),
+                    title = "Invalid Plugin Command Format: $commandName",
+                    errorMessage = "Unexpected token after plugin command content: $nextToken",
+                )
+            }
+            return parsePluginCommandToYamlFluentOrThrow(commandName, yamlContent, commandLocation)
+        }
         val commandParameter = yamlFluentCommandParameters.firstOrNull { it.name == commandName }
         if (commandParameter == null) {
             throw ParseException(
@@ -449,7 +470,9 @@ class FlowParseException(
 
 object MaestroFlowParser {
 
-    private val MAPPER = ObjectMapper(YAMLFactory().apply {
+    // `internal` so the command deserializer can reuse this configured mapper (KotlinModule) when
+    // converting a plugin's raw selector value, rather than constructing its own.
+    internal val MAPPER = ObjectMapper(YAMLFactory().apply {
         disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER)
     }).apply {
         registerModule(KotlinModule.Builder().build())

@@ -1,6 +1,7 @@
 /*
  *
  *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -505,13 +506,18 @@ data class InputTextCommand(
 ) : Command {
 
     override val originalDescription: String
-        get() = "Input text $text"
+        // never expose raw typed text (may be a credential).
+        get() = "Input text (${text.length} chars)"
 
     override fun evaluateScripts(jsEngine: JsEngine): InputTextCommand {
         return copy(
             text = text.evaluateScripts(jsEngine)
         )
     }
+
+    // keep raw typed text out of logs/metadata dumps.
+    override fun toString(): String =
+        "InputTextCommand(text=(${text.length} chars), label=$label, optional=$optional)"
 }
 
 data class LaunchAppCommand(
@@ -1181,6 +1187,23 @@ data class ToggleAirplaneModeCommand(
 
     override fun evaluateScripts(jsEngine: JsEngine): Command {
         return this
+    }
+}
+
+data class SwitchSessionCommand(
+    val deviceId: String,
+    override val label: String? = null,
+    override val optional: Boolean = false,
+) : Command {
+
+    override val originalDescription: String
+        get() = "Switch to device: $deviceId"
+
+    override fun evaluateScripts(jsEngine: JsEngine): SwitchSessionCommand {
+        return copy(
+            deviceId = deviceId.evaluateScripts(jsEngine),
+            label = label?.evaluateScripts(jsEngine),
+        )
     }
 }
 

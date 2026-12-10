@@ -1,6 +1,7 @@
 /*
  *
  *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -41,6 +42,8 @@ import kotlin.system.measureTimeMillis
 class Maestro(
     val driver: Driver,
 ) : AutoCloseable {
+
+    var sessionController: SessionControllerHandle? = null
 
     val deviceName: String
         get() = driver.name()
@@ -465,7 +468,8 @@ class Maestro(
     }
 
     fun inputText(text: String) {
-        LOGGER.info("Inputting text: $text")
+        // never log raw typed text (may be a credential); log length only.
+        LOGGER.info("Inputting text (${text.length} chars)")
 
         driver.inputText(text)
         waitForAppToSettle()

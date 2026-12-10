@@ -1,6 +1,7 @@
 /*
  *
  *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -36,6 +37,7 @@ import maestro.utils.CliInsights
 import maestro.cli.util.ScreenReporter
 import maestro.drivers.AndroidDriver
 import maestro.drivers.IOSDriver
+import maestro.amazon.AmazonDriverFactory
 import maestro.orchestra.WorkspaceConfig.PlatformConfiguration
 import maestro.orchestra.workspace.WorkspaceExecutionPlanner
 import maestro.utils.TempFileHandler
@@ -50,6 +52,7 @@ import xcuitest.installer.LocalXCTestInstaller.*
 import java.nio.file.Paths
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.io.path.pathString
@@ -61,6 +64,9 @@ object MaestroSessionManager {
 
     private val executor = Executors.newScheduledThreadPool(1)
     private val logger = LoggerFactory.getLogger(MaestroSessionManager::class.java)
+
+    /** Sessions opened by `switchTo`; guarded by itself: flows add to it while a shutdown hook may be closing them. */
+    private val secondarySessions = mutableListOf<SecondarySession>()
 
 
     fun <T> newSession(
@@ -78,6 +84,10 @@ object MaestroSessionManager {
         executionPlan: WorkspaceExecutionPlanner.ExecutionPlan? = null,
         block: (MaestroSession) -> T,
     ): T {
+        // Vega devices use VDA (not ADB) and bypass the standard selectDevice() flow.
+        // Check for Vega first; if not Vega, fall through to the open-source path.
+        VegaSessionManager.tryNewSession(deviceId, driverHostPort, block)?.let { return it }
+
         val selectedDevice = selectDevice(
             host = host,
             port = port,
@@ -105,14 +115,7 @@ object MaestroSessionManager {
 
         val session = createMaestro(
             selectedDevice = selectedDevice,
-            connectToExistingSession = if (isStudio) {
-                false
-            } else {
-                SessionStore.hasActiveSessions(
-                    sessionId,
-                    selectedDevice.platform
-                )
-            },
+            connectToExistingSession = false,
             isStudio = isStudio,
             isHeadless = isHeadless,
             screenSize = screenSize,
@@ -121,6 +124,7 @@ object MaestroSessionManager {
             platformConfiguration = executionPlan?.workspaceConfig?.platform
         )
         Runtime.getRuntime().addShutdownHook(thread(start = false) {
+            closeSecondarySessions()
             heartbeatFuture.cancel(true)
             SessionStore.delete(sessionId, selectedDevice.platform)
             runCatching { ScreenReporter.reportMaxDepth() }
@@ -221,6 +225,8 @@ object MaestroSessionManager {
                     )
 
                     Platform.WEB -> pickWebDevice(isStudio, isHeadless, screenSize)
+                    // Vega sessions are created via VegaSessionManager, not this flow.
+                    Platform.VEGA -> error("Vega sessions are created via VegaSessionManager")
                 },
                 device = selectedDevice.device,
             )
@@ -295,7 +301,7 @@ object MaestroSessionManager {
         }
 
         return Maestro.android(
-            driver = AndroidDriver(dadb, driverHostPort, "", reinstallDriver),
+            driver = AmazonDriverFactory.createAndroid(dadb, driverHostPort, "", reinstallDriver),
             openDriver = openDriver,
         )
     }
@@ -332,7 +338,7 @@ object MaestroSessionManager {
         driverHostPort: Int?,
         reinstallDriver: Boolean,
     ): Maestro {
-        val driver = AndroidDriver(
+        val driver = AmazonDriverFactory.createAndroid(
             dadb = Dadb
                 .list()
                 .find { it.toString() == instanceId }
@@ -449,6 +455,93 @@ object MaestroSessionManager {
         return Maestro.web(isStudio, isHeadless, screenSize)
     }
 
+    fun createSecondarySession(
+        host: String?,
+        port: Int?,
+        driverHostPort: Int?,
+        deviceId: String?,
+        teamId: String? = null,
+        platform: String? = null,
+        isHeadless: Boolean = false,
+        screenSize: String? = null,
+        reinstallDriver: Boolean = true,
+        deviceIndex: Int? = null,
+        executionPlan: WorkspaceExecutionPlanner.ExecutionPlan? = null,
+    ): SecondarySession {
+        val session: MaestroSession
+        val sessionPlatform: Platform
+
+        val vegaSession = VegaSessionManager.tryCreateVegaSession(deviceId, driverHostPort)
+        if (vegaSession != null) {
+            session = vegaSession
+            sessionPlatform = Platform.ANDROID
+        } else {
+            val selectedDevice = selectDevice(
+                host = host,
+                port = port,
+                driverHostPort = driverHostPort,
+                deviceId = deviceId,
+                teamId = teamId,
+                platform = if (!platform.isNullOrEmpty()) Platform.fromString(platform) else null,
+                deviceIndex = deviceIndex,
+            )
+            session = createMaestro(
+                selectedDevice = selectedDevice,
+                connectToExistingSession = false,
+                isStudio = false,
+                isHeadless = isHeadless,
+                screenSize = screenSize,
+                driverHostPort = driverHostPort,
+                reinstallDriver = reinstallDriver,
+                platformConfiguration = executionPlan?.workspaceConfig?.platform,
+            )
+            sessionPlatform = selectedDevice.platform
+        }
+
+        val sessionId = UUID.randomUUID().toString()
+        val heartbeatFuture = executor.scheduleAtFixedRate(
+            {
+                try {
+                    Thread.sleep(1000)
+                    SessionStore.heartbeat(sessionId, sessionPlatform)
+                } catch (e: Exception) {
+                    logger.error("Failed to record heartbeat", e)
+                }
+            },
+            0L,
+            5L,
+            TimeUnit.SECONDS
+        )
+
+        return SecondarySession(
+            maestro = session.maestro,
+            sessionId = sessionId,
+            platform = sessionPlatform,
+            heartbeatFuture = heartbeatFuture,
+            device = session.device,
+        ).also { registerSecondarySession(it) }
+    }
+
+    internal fun registerSecondarySession(session: SecondarySession) {
+        synchronized(secondarySessions) { secondarySessions.add(session) }
+    }
+
+    /**
+     * Closes every registered secondary session once. The list is taken and emptied in one step, so a session
+     * registered meanwhile is left for the next call instead of being cleared without being closed; the sessions
+     * are closed outside the lock, since closing a driver can take seconds.
+     */
+    internal fun closeSecondarySessions() {
+        val sessions = synchronized(secondarySessions) {
+            secondarySessions.toList().also { secondarySessions.clear() }
+        }
+        sessions.forEach { session ->
+            runCatching { session.heartbeatFuture.cancel(true) }
+            runCatching { SessionStore.delete(session.sessionId, session.platform) }
+            runCatching { session.maestro.close() }
+        }
+    }
+
     private data class SelectedDevice(
         val platform: Platform,
         val device: Device.Connected? = null,
@@ -456,6 +549,14 @@ object MaestroSessionManager {
         val port: Int? = null,
         val deviceId: String? = null,
         val deviceType: Device.DeviceType,
+    )
+
+    data class SecondarySession(
+        val maestro: Maestro,
+        val sessionId: String,
+        val platform: Platform,
+        val heartbeatFuture: ScheduledFuture<*>,
+        val device: Device? = null,
     )
 
     data class MaestroSession(

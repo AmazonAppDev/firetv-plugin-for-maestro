@@ -1,6 +1,7 @@
 /*
  *
  *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -44,6 +45,7 @@ import maestro.cli.report.ReporterFactory
 import maestro.cli.report.TestDebugReporter
 import maestro.cli.runner.TestRunner
 import maestro.cli.runner.TestSuiteInteractor
+import maestro.cli.session.MaestroSessionProvider
 import maestro.cli.runner.resultview.AnsiResultView
 import maestro.cli.runner.resultview.PlainTextResultView
 import maestro.cli.session.MaestroSessionManager
@@ -487,6 +489,21 @@ class TestCommand : Callable<Int> {
         ) { session ->
             val maestro = session.maestro
             val device = session.device
+
+            if (effectiveShards == 1) {
+                // The provider registers itself as `maestro.sessionController` when it is created, which is what lets
+                // `switchTo` open sessions on other devices; nothing else holds it, so this must not be removed.
+                val sessionProvider = MaestroSessionProvider(
+                    primaryMaestro = maestro,
+                    primaryDeviceId = deviceId,
+                    teamId = appleTeamId,
+                    isHeadless = headless,
+                    screenSize = screenSize,
+                    reinstallDriver = reinstallDriver,
+                    executionPlan = executionPlan,
+                )
+                check(maestro.sessionController === sessionProvider) { "The session provider is not registered with Maestro" }
+            }
 
             val isReplicatingSingleFile = shardAll != null && effectiveShards > 1 && flowFiles.isSingleFile
             val isMultipleFiles = flowFiles.isSingleFile.not()

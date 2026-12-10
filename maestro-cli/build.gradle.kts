@@ -1,3 +1,23 @@
+/*
+ *
+ *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ *
+ */
+
 import org.jreleaser.model.Active.ALWAYS
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 import org.jreleaser.model.Stereotype
@@ -9,7 +29,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.jreleaser)
     alias(libs.plugins.shadow)
-    alias(libs.plugins.mavenPublish)
+    // alias(libs.plugins.mavenPublish) // Removed to avoid Maven Central credentials requirement
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -21,6 +41,17 @@ application {
     applicationName = "maestro"
     mainClass.set("maestro.cli.AppKt")
 }
+
+// MCP-DISABLED - START
+sourceSets {
+    main {
+        java {
+            exclude("maestro/cli/mcp/**")
+            exclude("maestro/cli/command/McpCommand*")
+        }
+    }
+}
+// MCP-DISABLED - STOP
 
 tasks.named<Jar>("jar") {
     manifest {
@@ -155,7 +186,7 @@ dependencies {
     implementation(project(":maestro-client"))
     implementation(project(":maestro-ios"))
     implementation(project(":maestro-ios-driver"))
-    implementation(project(":maestro-studio:server"))
+    implementation(project(":maestro-firetv-plugins"))
     implementation(libs.apk.parser)
     implementation(libs.dd.plist)
     implementation(libs.posthog)
@@ -174,6 +205,7 @@ dependencies {
     implementation(libs.ktor.client.cio)
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.netty)
+    implementation(platform(libs.netty.bom))
     implementation(libs.ktor.server.cors)
     implementation(libs.ktor.server.status.pages)
     implementation(libs.jarchivelib)
@@ -188,12 +220,14 @@ dependencies {
     implementation(libs.skiko.windows.x64)
     implementation(libs.kotlinx.serialization.json)
     implementation("org.jetbrains.kotlinx:kotlinx-io-core:0.2.0")
-    implementation(libs.mcp.kotlin.sdk) {
-        version {
-            branch = "steviec/kotlin-1.8"
-        }
-        exclude(group = "org.slf4j", module = "slf4j-simple")
-    }
+    // MCP-DISABLED - START
+    //implementation(libs.mcp.kotlin.sdk) {
+    //    version {
+    //        branch = "steviec/kotlin-1.8"
+    //    }
+    //    exclude(group = "org.slf4j", module = "slf4j-simple")
+    //}
+    // MCP-DISABLED - STOP
     implementation(libs.logging.sl4j)
     implementation(libs.logging.api)
     implementation(libs.logging.layout.template)
@@ -266,10 +300,10 @@ tasks.shadowJar {
     setProperty("zip64", true)
 }
 
-mavenPublishing {
-    publishToMavenCentral(true)
-    signAllPublications()
-}
+// mavenPublishing {
+//     publishToMavenCentral(true)
+//     signAllPublications()
+// }
 
 jreleaser {
     version = CLI_VERSION

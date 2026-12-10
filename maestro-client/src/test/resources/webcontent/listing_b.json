@@ -1,0 +1,17 @@
+[ {
+   "description": "",
+   "devtoolsFrontendUrl": "http://devtools.example.com/inspector.html?ws=localhost:9222/devtools/page/6F5954DA1BF36F41D398FD2848DEA4E6",
+   "id": "6F5954DA1BF36F41D398FD2848DEA4E6",
+   "title": "interactive video window",
+   "type": "page",
+   "url": "app-package://100.100/videoWindow.html",
+   "webSocketDebuggerUrl": "ws://localhost:9222/devtools/page/6F5954DA1BF36F41D398FD2848DEA4E6"
+}, {
+   "description": "",
+   "devtoolsFrontendUrl": "http://devtools.example.com/inspector.html?ws=localhost:9222/devtools/page/7DFAFF11C6A3D0403ADC954A9D106C46",
+   "id": "7DFAFF11C6A3D0403ADC954A9D106C46",
+   "title": "Sample Application - interactive",
+   "type": "page",
+   "url": "app-package://100.100/index.html?lloc=homepage&sloc=opapp-epg&op_app_launch_params=c2FtcGxl#/home",
+   "webSocketDebuggerUrl": "ws://localhost:9222/devtools/page/7DFAFF11C6A3D0403ADC954A9D106C46"
+} ]

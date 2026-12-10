@@ -1,3 +1,23 @@
+/*
+ *
+ *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ *
+ */
+
 package maestro.cli.device
 
 import maestro.cli.CliError
@@ -32,6 +52,8 @@ object PickDeviceInteractor {
                         Platform.ANDROID -> PrintUtils.message("Launching Android emulator...")
                         Platform.IOS -> PrintUtils.message("Launching iOS simulator...")
                         Platform.WEB -> PrintUtils.message("Launching ${result.description}")
+                        // Vega devices are physical and cannot be created or started locally.
+                        Platform.VEGA -> throw CliError("Starting a Vega device is not supported")
                     }
 
                     result = DeviceService.startDevice(result, driverHostPort)

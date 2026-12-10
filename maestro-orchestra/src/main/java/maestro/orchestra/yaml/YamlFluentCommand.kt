@@ -1,6 +1,7 @@
 /*
  *
  *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -52,6 +53,7 @@ import maestro.orchestra.MaestroConfig
 import maestro.orchestra.OpenLinkCommand
 import maestro.orchestra.PasteTextCommand
 import maestro.orchestra.PressKeyCommand
+import maestro.orchestra.SwitchSessionCommand
 import maestro.orchestra.RepeatCommand
 import maestro.orchestra.RetryCommand
 import maestro.orchestra.RunFlowCommand
@@ -71,11 +73,14 @@ import maestro.orchestra.TapOnElementCommand
 import maestro.orchestra.TapOnPointV2Command
 import maestro.orchestra.ToggleAirplaneModeCommand
 import maestro.orchestra.TravelCommand
+import maestro.orchestra.PluginCommand
 import maestro.orchestra.WaitForAnimationToEndCommand
 import maestro.orchestra.error.InvalidFlowFile
 import maestro.orchestra.error.MediaFileNotFound
 import maestro.orchestra.error.SyntaxError
 import maestro.orchestra.util.Env.withEnv
+import maestro.orchestra.yaml.PluginCommandParsing.parsePluginCommandOrNull
+import maestro.orchestra.yaml.PluginCommandParsing.rawYamlFor
 import java.nio.file.Path
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.exists
@@ -99,6 +104,7 @@ data class YamlFluentCommand(
     val assertWithAI: YamlAssertWithAI? = null,
     val extractTextWithAI: YamlExtractTextWithAI? = null,
     val back: YamlActionBack? = null,
+    val switchTo: YamlSwitchTo? = null,
     val clearKeychain: YamlActionClearKeychain? = null,
     val hideKeyboard: YamlActionHideKeyboard? = null,
     val pasteText: YamlActionPasteText? = null,
@@ -142,6 +148,8 @@ data class YamlFluentCommand(
     val toggleAirplaneMode: YamlToggleAirplaneMode? = null,
     val retry: YamlRetryCommand? = null,
     @JsonIgnore val _location: JsonLocation,
+    // PLUGIN SUPPORT: Holds parsed plugin command data
+    @JsonIgnore val pluginCommand: PluginCommand? = null,
 ) {
 
     fun toCommands(flowPath: Path, appId: String): List<MaestroCommand> {
@@ -155,6 +163,10 @@ data class YamlFluentCommand(
     @SuppressWarnings("ComplexMethod")
     private fun _toCommands(flowPath: Path, appId: String): List<MaestroCommand> {
         return when {
+            // PLUGIN PRIORITY: Check plugin commands FIRST so they can override built-in commands
+            pluginCommand != null -> listOf(
+                MaestroCommand(pluginCommand = pluginCommand)
+            )
             launchApp != null -> listOf(launchApp(launchApp, appId))
             setPermissions != null -> listOf(setPermissions(command = setPermissions, appId))
             tapOn != null -> listOf(tapCommand(tapOn))
@@ -270,6 +282,16 @@ data class YamlFluentCommand(
                         code = KeyCode.getByName(pressKey.key) ?: throw SyntaxError("Unknown key name: $pressKey"),
                         label = pressKey.label,
                         optional = pressKey.optional
+                    )
+                )
+            )
+
+            switchTo != null -> listOf(
+                MaestroCommand(
+                    SwitchSessionCommand(
+                        deviceId = switchTo.device,
+                        label = switchTo.label,
+                        optional = switchTo.optional
                     )
                 )
             )
@@ -897,7 +919,7 @@ data class YamlFluentCommand(
         )
     }
 
-    private fun toElementSelector(selectorUnion: YamlElementSelectorUnion): ElementSelector {
+    internal fun toElementSelector(selectorUnion: YamlElementSelectorUnion): ElementSelector {
         return if (selectorUnion is StringElementSelector) {
             ElementSelector(
                 textRegex = selectorUnion.value,
@@ -919,17 +941,19 @@ data class YamlFluentCommand(
                 selector.rightOf != null ||
                 selector.containsChild != null ||
                 selector.containsDescendants != null ||
+                selector.siblingOf != null ||
                 selector.traits != null ||
                 selector.index != null ||
                 selector.enabled != null ||
                 selector.selected != null ||
                 selector.checked != null ||
                 selector.focused != null ||
+                selector.classNameRegex != null ||
                 selector.childOf != null ||
                 selector.css != null
     }
 
-    private fun toElementSelector(selector: YamlElementSelector): ElementSelector {
+    internal fun toElementSelector(selector: YamlElementSelector): ElementSelector {
         val size = if (selector.width != null || selector.height != null) {
             ElementSelector.SizeSelector(
                 width = selector.width,
@@ -951,9 +975,17 @@ data class YamlFluentCommand(
             rightOf = selector.rightOf?.let { toElementSelector(it) },
             containsChild = selector.containsChild?.let { toElementSelector(it) },
             containsDescendants = selector.containsDescendants?.map { toElementSelector(it) },
+            siblingOf = selector.siblingOf?.let {
+                ElementSelector.SiblingSelector(
+                    anchor = toElementSelector(it),
+                    relativeIndex = (it as? YamlElementSelector)?.relativeIndex
+                        ?: throw SyntaxError("siblingOf requires a relativeIndex, e.g. siblingOf: { text: \"Foo\", relativeIndex: 1 }"),
+                )
+            },
             traits = selector.traits
                 ?.split(" ")
                 ?.map { ElementTrait.valueOf(it.replace('-', '_').uppercase()) },
+            classNameRegex = selector.className,
             index = selector.index,
             enabled = selector.enabled,
             selected = selector.selected,
@@ -1008,6 +1040,8 @@ data class YamlFluentCommand(
             platform = platform,
             visible = visible?.let { toElementSelector(it) },
             notVisible = notVisible?.let { toElementSelector(it) },
+            visiblePluginCommand = visible?.let { parsePluginCommandOrNull("assertVisible", rawYamlFor(it), _location) },
+            notVisiblePluginCommand = notVisible?.let { parsePluginCommandOrNull("assertNotVisible", rawYamlFor(it), _location) },
             scriptCondition = `true`?.trim(),
             label = label
         )

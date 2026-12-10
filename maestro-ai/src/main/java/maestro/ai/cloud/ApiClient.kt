@@ -1,3 +1,23 @@
+/*
+ *
+ *  Copyright (c) 2022 mobile.dev inc.
+ *  Modifications Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ *
+ */
+
 package maestro.ai.cloud
 
 import io.ktor.client.*
@@ -10,10 +30,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import maestro.ai.openai.OpenAI
 import org.slf4j.LoggerFactory
 
-private val logger = LoggerFactory.getLogger(OpenAI::class.java)
+// THIRD-PARTY-GENAI-DISABLED: logger was keyed off maestro.ai.openai.OpenAI, whose
+// source is excluded from this build (direct api.openai.com client). Use a stable
+// class here instead so the retained cloud engine still compiles.
+private val logger = LoggerFactory.getLogger(ApiClient::class.java)
 
 @Serializable
 data class Defect(
